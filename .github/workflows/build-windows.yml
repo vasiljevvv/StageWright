@@ -60,16 +60,24 @@ jobs:
       - name: Install Inno Setup
         shell: pwsh
         run: |
-          $iscc = Join-Path $env:ProgramFiles '(x86)\Inno Setup 6\ISCC.exe'
-          if (-not (Test-Path $iscc)) {
-            choco install innosetup -y --no-progress
-          }
+          $pf86 = [Environment]::GetFolderPath('ProgramFilesX86')
           $candidates = @(
-            (Join-Path $env:ProgramFiles '(x86)\Inno Setup 6\ISCC.exe'),
+            (Join-Path $pf86 'Inno Setup 6\ISCC.exe'),
             (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
-          )
-          $found = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-          if (-not $found) { throw "Inno Setup 6 compiler (ISCC.exe) not found after installation" }
+          ) | Where-Object { $_ -and (Test-Path $_) }
+          if (-not $candidates) {
+            choco install innosetup -y --no-progress
+            $candidates = @(
+              (Join-Path $pf86 'Inno Setup 6\ISCC.exe'),
+              (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
+            ) | Where-Object { $_ -and (Test-Path $_) }
+          }
+          if (-not $candidates) {
+            $command = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+            if ($command) { $candidates = @($command.Source) }
+          }
+          if (-not $candidates) { throw "Inno Setup 6 compiler (ISCC.exe) not found. Checked Program Files x86 and Program Files." }
+          $found = $candidates[0]
           "ISCC_PATH=$found" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Build installer

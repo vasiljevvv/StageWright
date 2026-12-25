@@ -56,3 +56,5 @@ def test_ui_flow(monkeypatch):
     _wait(app, lambda: "d" in out)
     assert len(out["d"]["channels"]) == 9
     w.engine.stop()
+    w.close()
+    app.processEvents()

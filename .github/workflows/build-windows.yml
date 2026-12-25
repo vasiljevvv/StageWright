@@ -33,24 +33,24 @@ jobs:
 
       - name: Put engine next to UI
         shell: pwsh
-        run: Copy-Item -Recurse -Force dist\\StagewrightEngine dist\\Stagewright\\engine
+        run: Copy-Item -Recurse -Force dist\StagewrightEngine dist\Stagewright\engine
 
       - name: Smoke test frozen engine
         shell: pwsh
         run: |
-          '{"id":1,"cmd":"ping","args":{}}' | & dist\\Stagewright\\engine\\StagewrightEngine.exe | Select-String '"pong"'
+          '{"id":1,"cmd":"ping","args":{}}' | & dist\Stagewright\engine\StagewrightEngine.exe | Select-String '"pong"'
 
       - name: Install Inno Setup if missing
         shell: pwsh
         run: |
-          $iscc = "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe"
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
 
       - name: Build installer
         shell: pwsh
         run: |
           $ver = if ($env:GITHUB_REF -like "refs/tags/v*") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "1.0.7" }
-          & "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe" "/DAppVersion=$ver" installer\\stagewright.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$ver" installer\stagewright.iss
 
       - uses: actions/upload-artifact@v4
         with:

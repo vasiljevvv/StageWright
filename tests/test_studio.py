@@ -79,3 +79,5 @@ def test_studio_flow(monkeypatch):
     _wait(app, lambda: bool(got), 120)
     assert isinstance(got[0], dict) and os.path.getsize(pdf) > 5000, got
     w.engine.stop()
+    w.close()
+    app.processEvents()

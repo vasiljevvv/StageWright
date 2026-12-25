@@ -1,5 +1,0 @@
-numpy>=1.26
-PySide6-Essentials>=6.6
-javaobj-py3>=0.4.4
-scipy>=1.11
-reportlab>=4.0

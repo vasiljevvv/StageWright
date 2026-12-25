@@ -1,0 +1,93 @@
+name: Build Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller pytest
+
+      - name: Run test suite
+        run: python -m pytest tests -q
+
+      - name: Build compute engine
+        run: python -m PyInstaller --noconfirm --clean phasepilot_engine.spec
+
+      - name: Build desktop application
+        run: python -m PyInstaller --noconfirm --clean phasepilot.spec
+
+      - name: Assemble application
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist\Stagewright\engine | Out-Null
+          Copy-Item -Path dist\StagewrightEngine\* -Destination dist\Stagewright\engine -Recurse -Force
+          if (-not (Test-Path dist\Stagewright\Stagewright.exe)) { throw "Stagewright.exe was not produced" }
+          if (-not (Test-Path dist\Stagewright\engine\StagewrightEngine.exe)) { throw "StagewrightEngine.exe was not assembled" }
+
+      - name: Smoke test frozen engine
+        shell: pwsh
+        run: |
+          $response = '{"id":1,"cmd":"ping","args":{}}' | & dist\Stagewright\engine\StagewrightEngine.exe
+          if ($LASTEXITCODE -ne 0 -or (($response -join "`n") -notmatch '"pong":true')) {
+            throw "Frozen engine ping failed. Output: $($response -join "`n")"
+          }
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = Join-Path $env:ProgramFiles '(x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          $candidates = @(
+            (Join-Path $env:ProgramFiles '(x86)\Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
+          )
+          $found = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $found) { throw "Inno Setup 6 compiler (ISCC.exe) not found after installation" }
+          "ISCC_PATH=$found" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $ver = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.Substring(1) } else { '1.0.7' }
+          & $env:ISCC_PATH "/DAppVersion=$ver" installer\stagewright.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+          $installer = "installer_output\Stagewright-Setup-$ver.exe"
+          if (-not (Test-Path $installer)) { throw "Installer was not created: $installer" }
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stagewright-Setup
+          path: installer_output/Stagewright-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: installer_output/Stagewright-Setup-*.exe

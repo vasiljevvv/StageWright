@@ -46,20 +46,20 @@ def test_drop_slot_and_page(tmp_path):
     m = QMimeData()
     m.setUrls([QUrl.fromLocalFile(str(f1))])
     assert _drop(sw0, m) == (True, True, True)
-    assert sw0.value()[0] == str(f1)
+    assert os.path.normcase(os.path.normpath(sw0.value()[0])) == os.path.normcase(os.path.normpath(str(f1)))
     # 2) путь текстом (без URL) тоже понимаем
     m2 = QMimeData()
     m2.setText(str(f2))
-    assert dropped_paths(m2) == [str(f2)]
+    assert [os.path.normcase(os.path.normpath(p)) for p in dropped_paths(m2)] == [os.path.normcase(os.path.normpath(str(f2)))]
     assert _drop(mm0, m2)[2]
-    assert mm0.value()[0] == str(f2)
+    assert os.path.normcase(os.path.normpath(mm0.value()[0])) == os.path.normcase(os.path.normpath(str(f2)))
     # 3) несколько файлов на страницу: раскладка по именам (в шаблоне нужный излучатель назван иначе — идёт в первую пустую ячейку)
     sw0.set_value("", -1)
     mm0.set_value("", -1)
     m3 = QMimeData()
     m3.setUrls([QUrl.fromLocalFile(str(f1)), QUrl.fromLocalFile(str(f2))])
     w.s_files.drop_files(dropped_paths(m3))
-    assert any(s[1].value()[0] == str(f1) for s in slots) and any(s[2].value()[0] == str(f2) for s in slots)
+    assert any(os.path.normcase(os.path.normpath(s[1].value()[0])) == os.path.normcase(os.path.normpath(str(f1))) for s in slots) and any(os.path.normcase(os.path.normpath(s[2].value()[0])) == os.path.normcase(os.path.normpath(str(f2))) for s in slots)
     # 4) не файл — игнорируется
     m4 = QMimeData()
     m4.setText("просто текст")

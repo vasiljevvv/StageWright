@@ -28,8 +28,7 @@ class Engine:
 
     def ask(self, cmd, args=None):
         self._n += 1
-        self.p.stdin.write((json.dumps({"id": self._n, "cmd": cmd, "args": args or {}}) + "
-").encode("ascii"))
+        self.p.stdin.write((json.dumps({"id": self._n, "cmd": cmd, "args": args or {}}) + "\n").encode("ascii"))
         self.p.stdin.flush()
         got = []
         while True:
@@ -76,8 +75,7 @@ def test_inspect_and_user_errors(engine, tmp_path):
     assert ok["kind"] == "txt" and ok["n"] > 100 and not ok["aliasing"]
     bad = engine.ask("inspect", {"path": str(tmp_path / "нет.txt")})[-1]
     assert bad["type"] == "error" and bad["user"] is True
-    (tmp_path / "no_phase.txt").write_text("
-".join(f"{f} 80.0" for f in range(20, 400)))
+    (tmp_path / "no_phase.txt").write_text("\n".join(f"{f} 80.0" for f in range(20, 400)))
     bad = engine.ask("inspect", {"path": str(tmp_path / "no_phase.txt")})[-1]
     assert bad["type"] == "error" and "фаз" in bad["msg"].lower()
     unknown = engine.ask("nope")[-1]
@@ -96,23 +94,17 @@ def test_calculate_missing_file_is_user_error(engine):
 def test_stdout_stays_clean_with_stray_prints(tmp_path):
     """print() внутри вычислений не должен портить протокол: stdout перенаправлен в stderr."""
     code = (
-        "import sys, json
-"
-        "sys.path.insert(0, %r)
-"
-        "from phasepilot.engine import server
-"
-        "server.HANDLERS['noisy'] = lambda a, p: (print('мусор в stdout'), {'ok': 1})[1]
-"
-        "server.main()
-" % ROOT
+        "import sys, json\n"
+        "sys.path.insert(0, %r)\n"
+        "from phasepilot.engine import server\n"
+        "server.HANDLERS['noisy'] = lambda a, p: (print('мусор в stdout'), {'ok': 1})[1]\n"
+        "server.main()\n" % ROOT
     )
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
     p = subprocess.Popen([sys.executable, "-I", "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=ROOT, env=env)
     assert json.loads(p.stdout.readline())["type"] == "ready"
-    p.stdin.write(b'{"id":1,"cmd":"noisy","args":{}}
-')
+    p.stdin.write(b'{"id":1,"cmd":"noisy","args":{}}\n')
     p.stdin.flush()
     assert json.loads(p.stdout.readline()) == {"type": "result", "id": 1, "data": {"ok": 1}}
     p.stdin.close()

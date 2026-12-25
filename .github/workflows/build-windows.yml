@@ -77,14 +77,22 @@ jobs:
             if ($command) { $candidates = @($command.Source) }
           }
           if (-not $candidates) { throw "Inno Setup 6 compiler (ISCC.exe) not found. Checked Program Files x86 and Program Files." }
-          $found = $candidates[0]
-          "ISCC_PATH=$found" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Build installer
         shell: pwsh
         run: |
           $ver = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.Substring(1) } else { '1.0.7' }
-          & $env:ISCC_PATH "/DAppVersion=$ver" installer\stagewright.iss
+          $pf86 = [Environment]::GetFolderPath('ProgramFilesX86')
+          $iscc = @(
+            (Join-Path $pf86 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
+          ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+          if (-not $iscc) {
+            $command = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+            if ($command) { $iscc = $command.Source }
+          }
+          if (-not $iscc) { throw "ISCC.exe not found during installer build." }
+          & $iscc "/DAppVersion=$ver" installer\stagewright.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
           $installer = "installer_output\Stagewright-Setup-$ver.exe"
           if (-not (Test-Path $installer)) { throw "Installer was not created: $installer" }

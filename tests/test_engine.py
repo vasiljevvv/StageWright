@@ -100,7 +100,9 @@ def test_stdout_stays_clean_with_stray_prints(tmp_path):
         "server.HANDLERS['noisy'] = lambda a, p: (print('мусор в stdout'), {'ok': 1})[1]\n"
         "server.main()\n" % ROOT
     )
-    env = os.environ.copy()\n    env["PYTHONIOENCODING"] = "utf-8"\n    p = subprocess.Popen([sys.executable, "-I", "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=ROOT, env=env)
+    env = os.environ.copy()
+    env["PYTHONIOENCODING"] = "utf-8"
+    p = subprocess.Popen([sys.executable, "-I", "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=ROOT, env=env)
     assert json.loads(p.stdout.readline())["type"] == "ready"
     p.stdin.write(b'{"id":1,"cmd":"noisy","args":{}}\n')
     p.stdin.flush()

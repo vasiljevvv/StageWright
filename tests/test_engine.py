@@ -109,7 +109,7 @@ def test_stdout_stays_clean_with_stray_prints(tmp_path):
     assert json.loads(p.stdout.readline()) == {"type": "result", "id": 1, "data": {"ok": 1}}
     p.stdin.close()
     assert p.wait(timeout=10) == 0
-    # Windows may escape non-ASCII stderr characters; the routing check only needs the marker.\n    assert b"stdout" in p.stderr.read()
+    # Windows may escape non-ASCII stderr characters; check the ASCII routing marker.\n    stderr = p.stderr.read()\n    assert b"stdout" in stderr
 
 
 def test_numpy_filters_match_scipy():

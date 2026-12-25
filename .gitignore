@@ -1,7 +1,0 @@
-__pycache__/
-*.pyc
-.venv/
-build/
-dist/
-installer_output/
-.pytest_cache/

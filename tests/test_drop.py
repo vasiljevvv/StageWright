@@ -64,3 +64,5 @@ def test_drop_slot_and_page(tmp_path):
     m4 = QMimeData()
     m4.setText("просто текст")
     assert dropped_paths(m4) == []
+    w.close()
+    app.processEvents()
